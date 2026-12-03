@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AlienCiv — 3D Historical-to-Sci-Fi Colony Builder & RTS</title>
+  <meta name="description" content="AlienCiv is a 3D stylized hand-painted colony builder and RTS built in Godot with C++ GDExtension and Vulkan, spanning seven eras from the Stone Age to Space against a living alien swarm ecosystem." />
+  <style>
+    :root {
+      --bg: #0f1310;
+      --bg-elev: #161c17;
+      --bg-card: #1b221d;
+      --border: rgba(217, 179, 108, 0.22);
+      --border-strong: rgba(217, 179, 108, 0.48);
+      --gold: #e0be78;
+      --gold-dim: #b49253;
+      --spore: #6bd39b;
+      --text: #eef0ea;
+      --muted: #a6b0a4;
+      --shadow: 0 22px 60px rgba(0, 0, 0, 0.55);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, "Inter", Roboto, Helvetica, Arial, sans-serif;
+      background:
+        radial-gradient(1200px 600px at 82% -8%, rgba(107, 211, 155, 0.08), transparent 60%),
+        radial-gradient(900px 520px at 14% 4%, rgba(224, 190, 120, 0.09), transparent 58%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .wrap {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 19, 16, 0.84);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 68px;
+      gap: 20px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 1.05rem;
+      color: var(--gold);
+    }
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #d9b36c 0%, #6b8f5e 100%);
+      display: grid;
+      place-items: center;
+      color: #0f1310;
+      font-weight: 900;
+      font-size: 0.9rem;
+      letter-spacing: 0;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 26px;
+      font-size: 0.92rem;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(107, 211, 155, 0.35);
+      background: rgba(107, 211, 155, 0.09);
+      color: var(--spore);
+      font-size: 0.8rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--spore);
+      box-shadow: 0 0 10px var(--spore);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 68px 0 56px;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.02fr 1.18fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 14px;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: clamp(2.3rem, 4.4vw, 3.55rem);
+      line-height: 1.09;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+      font-weight: 800;
+    }
+    h1 span {
+      color: var(--gold);
+    }
+    .lead {
+      font-size: 1.06rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+      max-width: 540px;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 28px;
+    }
+    .badge {
+      padding: 7px 13px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: #dce2d8;
+      font-weight: 500;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.94rem;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #e5c37c, #c29547);
+      color: #121511;
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+    .btn-ghost {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-strong);
+      color: var(--gold);
+    }
+    .btn-ghost:hover { background: rgba(224, 190, 120, 0.08); }
+
+    .hero-media {
+      position: relative;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      background: #0c0f0d;
+      cursor: zoom-in;
+    }
+    .hero-media img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: transform 0.35s ease;
+    }
+    .hero-media:hover img { transform: scale(1.02); }
+    .hero-caption {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 9px 14px;
+      border-radius: 10px;
+      background: rgba(12, 16, 13, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.8rem;
+      color: #dfe4dc;
+    }
+    .hero-caption strong { color: var(--gold); }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .sec-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 20px;
+      margin-bottom: 32px;
+      flex-wrap: wrap;
+    }
+    .sec-head h2 {
+      font-size: clamp(1.55rem, 2.6vw, 2.15rem);
+      font-weight: 750;
+      letter-spacing: -0.015em;
+    }
+    .sec-head p {
+      color: var(--muted);
+      max-width: 560px;
+      font-size: 0.96rem;
+    }
+
+    /* Gallery */
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 22px;
+    }
+    .shot {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+      cursor: zoom-in;
+    }
+    .shot:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+    .shot.wide {
+      grid-column: span 2;
+    }
+    .shot-img-wrap {
+      overflow: hidden;
+      background: #101411;
+    }
+    .shot img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: transform 0.35s ease;
+    }
+    .shot:hover img { transform: scale(1.018); }
+    .shot-meta {
+      padding: 15px 18px 17px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .shot-meta h3 {
+      font-size: 1.02rem;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+    .shot-meta p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .tag {
+      flex-shrink: 0;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: rgba(224, 190, 120, 0.12);
+      color: var(--gold);
+      border: 1px solid rgba(224, 190, 120, 0.25);
+    }
+    .tag.alien {
+      background: rgba(107, 211, 155, 0.12);
+      color: var(--spore);
+      border-color: rgba(107, 211, 155, 0.3);
+    }
+
+    /* Cards Grid */
+    .cards-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 20px;
+    }
+    .card-kicker {
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--gold-dim);
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .card h3 {
+      font-size: 1.06rem;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    /* Seven Eras Strip */
+    .eras {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+    }
+    .era {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 14px;
+      position: relative;
+    }
+    .era.active {
+      border-color: var(--gold);
+      background: linear-gradient(180deg, rgba(224, 190, 120, 0.11), rgba(27, 34, 29, 0.9));
+    }
+    .era-num {
+      font-size: 0.74rem;
+      color: var(--gold);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      margin-bottom: 6px;
+    }
+    .era h4 {
+      font-size: 0.95rem;
+      margin-bottom: 4px;
+    }
+    .era p {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Tech Spec Bar */
+    .tech-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    .tech-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .tech-card strong {
+      color: var(--gold);
+      font-size: 1.04rem;
+    }
+    .tech-card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+    .metric {
+      font-size: 0.78rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #d4dcd1;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    .foot-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+    }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(7, 10, 8, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 94vw;
+      max-height: 88vh;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 960px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .cards-4 { grid-template-columns: repeat(2, 1fr); }
+      .eras { grid-template-columns: repeat(2, 1fr); }
+      .tech-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 680px) {
+      .nav-links { display: none; }
+      .gallery { grid-template-columns: 1fr; }
+      .shot.wide { grid-column: span 1; }
+      .cards-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap nav">
+      <a class="brand" href="#">
+        <span class="brand-mark">AC</span>
+        <span>ALIENCIV</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#gallery">In-Engine Captures</a>
+        <a href="#pillars">Core Systems</a>
+        <a href="#eras">Seven Eras</a>
+        <a href="#tech">Architecture</a>
+      </nav>
+      <div class="status-pill">
+        <span class="status-dot"></span>
+        <span>Playable Prototype · Active Dev</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" style="border-top:none;">
+      <div class="wrap hero-grid">
+        <div>
+          <span class="eyebrow">3D Colony Builder &amp; Historical-to-Sci-Fi RTS</span>
+          <h1>Guide Humanity from <span>Stone Age</span> to <span>Space</span> — Against a Living Alien Swarm.</h1>
+          <p class="lead">
+            <strong>AlienCiv</strong> blends grounded historical settlement simulation with classic physical RTS warfare. Built with a stylized hand-painted 3D art direction in <strong>Godot Engine (Vulkan Forward+)</strong> and powered by a multi-threaded <strong>C++ GDExtension</strong> core targeting 500+ active units at 60 FPS.
+          </p>
+          <div class="badges">
+            <span class="badge">Godot · Vulkan Forward+</span>
+            <span class="badge">C++ GDExtension Core</span>
+            <span class="badge">500+ Units @ 60 FPS Target</span>
+            <span class="badge">Hand-Painted 3D Assets</span>
+          </div>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#gallery">Explore In-Engine Captures</a>
+            <a class="btn btn-ghost" href="#tech">View Technical Architecture</a>
+          </div>
+        </div>
+
+        <div class="hero-media" data-lightbox="assets/hero_warhouse.jpg">
+          <img src="assets/hero_warhouse.jpg" alt="AlienCiv Stone Age Tribal Warhouse rendered in Godot Vulkan Forward+" />
+          <div class="hero-caption">
+            <span><strong>Tribal Warhouse (5×5)</strong> — Live in-engine settlement render</span>
+            <span>Godot · Vulkan Forward+</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="gallery">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="eyebrow">Real 3D Assets &amp; Live Engine Captures</span>
+            <h2>In-Engine Gallery</h2>
+          </div>
+          <p>Stylized hand-painted 3D inspired by <em>Age of Empires IV</em> and <em>Manor Lords</em> — grounded architecture, visible interiors, excavatable geological deposits, and a living alien hive ecosystem. Click any capture to inspect full resolution.</p>
+        </div>
+
+        <div class="gallery">
+          <figure class="shot" data-lightbox="assets/shot_rts_overview.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_rts_overview.jpg" alt="RTS tactical camera view over lakeside woodland settlement" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Tactical RTS Overview</h3>
+                <p>Live gameplay camera over temperate woodland, lakes, boulder fields, and Stone Age encampments.</p>
+              </div>
+              <span class="tag">In-Engine</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot" data-lightbox="assets/shot_warhouse_training.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_warhouse_training.jpg" alt="Close-up of tribal warhouse interior with spearman training" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Modular Architecture &amp; Training Yards</h3>
+                <p>Detailed timber framing, hide canopies, weapon racks, and active soldier training slots inside the 5×5 Warhouse.</p>
+              </div>
+              <span class="tag">In-Engine</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot" data-lightbox="assets/shot_herb_hut.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_herb_hut.jpg" alt="Stone Age herb hut with autonomous citizen preparing medicine" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Autonomous Settlement Life</h3>
+                <p>Citizens independently pick jobs, sort herbs, and staff treatment huts without tedious unit micromanagement.</p>
+              </div>
+              <span class="tag">In-Engine</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot" data-lightbox="assets/shot_interior_cutaway.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_interior_cutaway.jpg" alt="Cutaway roof view showing four patient beds and central walkway" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Real Building Interiors</h3>
+                <p>Buildings feature true interior layouts—workstations, mortar pits, and recovery beds—where citizens physically enter to work and heal.</p>
+              </div>
+              <span class="tag">In-Engine</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot wide" data-lightbox="assets/shot_alien_swarm.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_alien_swarm.jpg" alt="Four flagship alien swarm creatures with LOD budgets" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Spore-World Living Alien Swarm</h3>
+                <p>An evolving organic threat—Larvae, Chitin Workers, Acid Spitters, and Winged Stingers—anchored by living creep-spreading hives that adapt across eras.</p>
+              </div>
+              <span class="tag alien">Alien Ecology</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot wide" data-lightbox="assets/shot_quarry_stages.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_quarry_stages.jpg" alt="3-stage mega stone quarry retreating from natural rock vein to open pit" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>Excavatable Mega-Deposits</h3>
+                <p>Geological veins (8×6) embedded directly into the terrain gradually recede into stepped open-pit quarries as your settlement extracts stone and ore.</p>
+              </div>
+              <span class="tag">3D Asset Pipeline</span>
+            </figcaption>
+          </figure>
+
+          <figure class="shot wide" data-lightbox="assets/shot_wildlife_3d.jpg">
+            <div class="shot-img-wrap">
+              <img src="assets/shot_wildlife_3d.jpg" alt="Rigged 3D Earth wildlife including red deer, gray wolf, and wild boar" loading="lazy" />
+            </div>
+            <figcaption class="shot-meta">
+              <div>
+                <h3>60 FPS Rigged Earth Wildlife</h3>
+                <p>Living ecological fauna—red deer, gray wolves, wild boar, horses, bears, and waterfowl—animated with full locomotion and foraging behaviors.</p>
+              </div>
+              <span class="tag">3D Animation</span>
+            </figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="pillars">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="eyebrow">Game Design</span>
+            <h2>Core Gameplay Pillars</h2>
+          </div>
+          <p>Deep macro-level civilization strategy paired with tactile RTS army command—zero artificial busywork.</p>
+        </div>
+
+        <div class="cards-4">
+          <div class="card">
+            <div class="card-kicker">01 · Colony Sim</div>
+            <h3>Autonomous Citizens</h3>
+            <p>You plan architecture, set resource priorities, and build logistics. Citizens autonomously choose jobs, equip tools, enter workshops, and grow organically through realistic population dynamics.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">02 · Living Threat</div>
+            <h3>Evolving Alien Swarm</h3>
+            <p>Instead of scripted waves, alien hives act as a living ecology—spreading organic creep, evolving across tiers over time, and reacting to your raids and territorial pushback.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">03 · RTS Warfare</div>
+            <h3>Physical Counter Combat</h3>
+            <p>Population-conserving conscription, rally points, and classic material-tier counters (pierce, slash, blunt, acid) with shield blocking, armor weight trade-offs, and morale—without tedious item repair.</p>
+          </div>
+          <div class="card">
+            <div class="card-kicker">04 · Emergence</div>
+            <h3>Culture &amp; Real Economy</h3>
+            <p>Civilization traits emerge naturally from how you live and fight—progressing from barter and grain storage into bronze coinage, markets, taxation, and multi-hop ox-cart logistics.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="eras">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="eyebrow">Historical-to-Sci-Fi Arc</span>
+            <h2>Seven Eras of Civilization</h2>
+          </div>
+          <p>Advancing each era requires real population, technological breakthroughs, and landmark architecture—grounded in real history before crossing into planetary defense and spaceflight.</p>
+        </div>
+
+        <div class="eras">
+          <div class="era active">
+            <div class="era-num">ERA I</div>
+            <h4>Stone Age</h4>
+            <p>Tribal huts, herb triage, flint weapons, mega-quarries &amp; first contact.</p>
+          </div>
+          <div class="era active">
+            <div class="era-num">ERA II</div>
+            <h4>Chalcolithic</h4>
+            <p>Copper smelting, 50+ pop threshold, early fortifications &amp; masonry.</p>
+          </div>
+          <div class="era active">
+            <div class="era-num">ERA III</div>
+            <h4>Bronze Age</h4>
+            <p>200+ pop, coinage &amp; markets, bronze arms, organized regiments.</p>
+          </div>
+          <div class="era">
+            <div class="era-num">ERA IV</div>
+            <h4>Iron Age</h4>
+            <p>300+ pop, blast-hearth ironworks, public sanitation &amp; ox-cart logistics.</p>
+          </div>
+          <div class="era">
+            <div class="era-num">ERA V</div>
+            <h4>Industrial</h4>
+            <p>Mechanized factories, rail logistics, artillery &amp; mass-scale defense.</p>
+          </div>
+          <div class="era">
+            <div class="era-num">ERA VI</div>
+            <h4>Modern</h4>
+            <p>Combined-arms warfare, radar networks &amp; continental containment.</p>
+          </div>
+          <div class="era">
+            <div class="era-num">ERA VII</div>
+            <h4>Space Age</h4>
+            <p>Orbital defense, counter-expeditions &amp; interstellar colonization.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tech">
+      <div class="wrap">
+        <div class="sec-head">
+          <div>
+            <span class="eyebrow">Engineering &amp; Performance</span>
+            <h2>Engine Architecture</h2>
+          </div>
+          <p>Engineered from the ground up so 500+ autonomous citizens, wildlife, and alien units fight and build simultaneously at a rock-solid 60 FPS.</p>
+        </div>
+
+        <div class="tech-grid">
+          <div class="tech-card">
+            <strong>C++ GDExtension Simulation Core</strong>
+            <p>All heavy simulation—500-agent job allocation, pathfinding, macro demographics, combat resolution, and alien ecology—runs natively in multi-threaded C++ GDExtension, leaving GDScript purely for thin scene wiring and UI.</p>
+            <div class="metrics">
+              <span class="metric">Native C++20</span>
+              <span class="metric">Zero Hot GDScript Loops</span>
+              <span class="metric">Spatial Hashing</span>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <strong>Dual-Tier 3D Crowd &amp; Shadow Pipeline</strong>
+            <p>Near-camera hero units (~100 active entities) render with full 3A skeletal rigs and detachable 9-slot equipment, while mid/far crowds (350–400 units) seamlessly transition to GPU Vertex Animation Textures (VAT) + MultiMesh instancing with merged static shadow batches.</p>
+            <div class="metrics">
+              <span class="metric">500+ Units @ 60 FPS</span>
+              <span class="metric">GPU VAT + MultiMesh</span>
+              <span class="metric">3-Tier True LOD</span>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <strong>Vulkan Compute &amp; Jolt Physics Foundation</strong>
+            <p>Large-scale spatial fields (wind, organic creep, crowd flow) run GPU-authoritatively in Vulkan Compute shaders without per-tick CPU readbacks, paired with a decoupled 60 Hz Jolt physics foundation for grounded terrain collision and projectiles.</p>
+            <div class="metrics">
+              <span class="metric">Vulkan Forward+</span>
+              <span class="metric">GLSL Compute Shaders</span>
+              <span class="metric">60 Hz Jolt Physics</span>
+            </div>
+          </div>
+
+          <div class="tech-card">
+            <strong>Automated Visual &amp; Regression QA</strong>
+            <p>Continuous automated test suites cover native C++ simulation, 300+ Godot integration tests, GPU visual regression captures, and 500-entity frame-time benchmarks to keep performance locked throughout development.</p>
+            <div class="metrics">
+              <span class="metric">330+ Automated Tests</span>
+              <span class="metric">GPU Visual Verification</span>
+              <span class="metric">≤16.7ms Frame Gate</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap foot-inner">
+      <div><strong>ALIENCIV</strong> · Independent 3D Colony Builder &amp; RTS in Active Development</div>
+      <div>Engine: Godot (Vulkan Forward+) · Core: C++ GDExtension · Art: Hand-Painted 3D</div>
+    </div>
+  </footer>
+
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <img id="lightbox-img" src="" alt="Full-size preview" />
+  </div>
+
+  <script>
+    (function () {
+      var lb = document.getElementById('lightbox');
+      var lbImg = document.getElementById('lightbox-img');
+      document.querySelectorAll('[data-lightbox]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          lbImg.src = el.getAttribute('data-lightbox');
+          lb.classList.add('open');
+          lb.setAttribute('aria-hidden', 'false');
+        });
+      });
+      lb.addEventListener('click', function () {
+        lb.classList.remove('open');
+        lb.setAttribute('aria-hidden', 'true');
+        lbImg.src = '';
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && lb.classList.contains('open')) {
+          lb.click();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
